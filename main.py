@@ -1,37 +1,43 @@
-from fastapi import FastAPI, BackgroundTasks
+from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi.responses import StreamingResponse
 from app.models.events import BaseEvent
-from app.services.engine import GenericEventProcessor, AsyncStreamManager
+from app.services.engine import HighThroughputProcessor, AsyncStreamManager
+from app.core.config import settings
 
-app = FastAPI(title="Event-Stream-Engine")
+app = FastAPI(title=settings.PROJECT_NAME)
 
-# Dependency Injection (Manual for simplicity in showcase)
-processor = GenericEventProcessor()
+# In-memory store for showcase (would be Redis/Kafka in prod)
+processor = HighThroughputProcessor()
 stream_manager = AsyncStreamManager()
+
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy", "version": "2.0"}
 
 @app.post("/ingest", status_code=202)
 async def ingest(event: BaseEvent, background_tasks: BackgroundTasks):
     """
-    Decoupled ingestion layer.
+    High-throughput ingestion with BackgroundTasks.
     """
     async def pipeline():
         processed = await processor.process(event)
         await stream_manager.emit(processed)
     
     background_tasks.add_task(pipeline)
-    return {"status": "queued", "id": event.id}
+    return {"status": "accepted", "event_id": event.event_id}
 
 @app.get("/stream")
 async def stream():
     """
-    Reactive stream output.
+    Real-time reactive output stream.
     """
     async def event_generator():
         async for event in stream_manager.subscribe():
-            yield f"data: {event.json()}\n\n"
+            # Using model_dump_json for Pydantic V2 compatibility
+            yield f"data: {event.model_dump_json()}\n\n"
     
-    from fastapi.responses import StreamingResponse
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

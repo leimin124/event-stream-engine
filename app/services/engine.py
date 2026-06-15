@@ -1,26 +1,56 @@
 import asyncio
+import time
 from typing import AsyncGenerator
 from app.models.events import BaseEvent, ProcessedEvent, EventStatus
 from app.core.interfaces import IEventProcessor, IStreamManager
+from app.core.fsm import EventFSM
+from app.core.config import settings
 
-class GenericEventProcessor(IEventProcessor):
+class HighThroughputProcessor(IEventProcessor):
     """
-    Implementation of a high-throughput transformation engine.
-    Demonstrates the Strategy pattern.
+    Advanced processor implementing FSM and performance metrics.
     """
     async def process(self, event: BaseEvent) -> ProcessedEvent:
-        # Abstracted business logic
-        await asyncio.sleep(0.01)  # Simulate I/O or CPU bound work
-        
-        return ProcessedEvent(
-            correlation_id=event.id,
-            status=EventStatus.PROCESSED,
-            data={
-                "original_source": event.source,
-                "transformed_payload": event.payload,
-                "metrics": {"latency_ms": 10}
+        start_time = time.perf_counter()
+        fsm = EventFSM(event.event_id)
+
+        try:
+            # 1. Validation Stage
+            fsm.transition_to(EventStatus.VALIDATED)
+            
+            # 2. Transformation Stage
+            fsm.transition_to(EventStatus.TRANSFORMING)
+            await asyncio.sleep(settings.PROCESSING_DELAY_SEC)
+            
+            # Simulated complex logic
+            result_data = {
+                "summary": f"Processed {len(event.payload)} fields",
+                "checksum": hash(str(event.payload)),
+                "fsm_history": fsm.history
             }
-        )
+
+            # 3. Completion
+            fsm.transition_to(EventStatus.COMPLETED)
+            
+            duration = (time.perf_counter() - start_time) * 1000
+            
+            return ProcessedEvent(
+                correlation_id=event.event_id,
+                original_event=event,
+                status=EventStatus.COMPLETED,
+                result=result_data,
+                metrics={"latency_ms": round(duration, 2)}
+            )
+
+        except Exception as e:
+            fsm.transition_to(EventStatus.FAILED)
+            return ProcessedEvent(
+                correlation_id=event.event_id,
+                original_event=event,
+                status=EventStatus.FAILED,
+                result={"error": str(e)},
+                metrics={}
+            )
 
 class AsyncStreamManager(IStreamManager):
     """
