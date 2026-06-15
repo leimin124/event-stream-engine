@@ -5,3 +5,6 @@ pydantic-settings
 asyncio
 pytest
 pytest-asyncio
+prometheus-fastapi-instrumentator
+ruff
+mypy

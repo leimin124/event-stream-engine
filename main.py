@@ -1,10 +1,14 @@
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from fastapi.responses import StreamingResponse
+from prometheus_fastapi_instrumentator import Instrumentator
 from app.models.events import BaseEvent
 from app.services.engine import HighThroughputProcessor, AsyncStreamManager
 from app.core.config import settings
 
 app = FastAPI(title=settings.PROJECT_NAME)
+
+# Instrument the app with Prometheus metrics
+Instrumentator().instrument(app).expose(app)
 
 # In-memory store for showcase (would be Redis/Kafka in prod)
 processor = HighThroughputProcessor()

@@ -1,0 +1,28 @@
+replicaCount: 2
+
+image:
+  repository: leimin124/event-stream-engine
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+env:
+  LOG_LEVEL: "INFO"
+  PROCESSING_DELAY_SEC: "0.05"
