@@ -1,32 +1,31 @@
-# bets-to-bet-stream
+# event-stream-engine
 
-A high-performance technical showcase demonstrating a clean-room implementation of a real-time betting event streaming engine.
+A high-performance, clean-room implementation of a generic real-time event transformation and streaming engine.
 
 ## Overview
-This service ingests raw betting events, applies complex business transformations, and exposes a high-throughput stream for downstream consumption.
+This project serves as a technical showcase for building scalable, decoupled, and reactive systems using modern Python. It moves beyond specific domain logic (like betting) to demonstrate foundational architectural patterns.
 
-## Key Technical Patterns
-- **Asynchronous Processing:** Built with Python's `asyncio` for non-blocking I/O.
-- **Type Safety:** Strict data validation using `Pydantic`.
-- **Clean Architecture:** Separation of concerns between ingestion (Input), logic (Domain), and streaming (Output).
-- **Extensibility:** Interface-based design to support multiple stream providers (e.g., Kafka, WebSockets).
-- **Automation & DX:** includes a `Makefile` for local development and GitHub Actions for CI.
+## Architectural Highlights
+- **Clean Room Implementation:** Zero proprietary logic; focus on generic event-driven design.
+- **SOLID Principles:** Extensive use of Interfaces (`app/core/interfaces.py`) to decouple logic from the transport layer.
+- **Asyncio Pipeline:** High-throughput ingestion using `FastAPI` BackgroundTasks and `asyncio.Queue`.
+- **Observer Pattern:** Reactive streaming via Server-Sent Events (SSE).
 
-## Developer Experience (DX)
-We provide a `Makefile` to simplify common tasks:
-- `make setup`: Create venv and install dependencies.
-- `make test`: Run the test suite.
-- `make run`: Start the API server.
-- `make simulate`: Run a load generator that sends mock bets.
-- `make consume`: Run a client that subscribes to the event stream.
+## Core Components
+- **Models (`app/models/events.py`):** Schema definitions using `Pydantic` for strict type safety.
+- **Interfaces (`app/core/interfaces.py`):** Abstract base classes defining the system's contract.
+- **Engine (`app/services/engine.py`):** Concrete implementations of the transformation and streaming logic.
 
-## Continuous Integration
-Automated testing is configured via GitHub Actions (`.github/workflows/ci.yml`), running on every push to the `master` or `main` branches.
-
-## Quick Start
+## Getting Started
+### Local Setup
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python main.py
+make setup
 ```
+
+### Run API & Stream
+1. **Terminal 1:** `make run`
+2. **Terminal 2:** `make consume`
+3. **Terminal 3:** `make simulate`
+
+## CI/CD
+Automated testing and linting are handled via GitHub Actions on every push.
