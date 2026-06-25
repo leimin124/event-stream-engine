@@ -1,51 +1,29 @@
-from pydantic import BaseModel, Field, field_validator, ConfigDict
-from datetime import datetime, timezone
-from typing import Dict, Any, Optional, List
-from enum import Enum
 import uuid
+from typing import Any
 
-class EventStatus(str, Enum):
-    INITIALIZED = "initialized"
-    VALIDATED = "validated"
-    TRANSFORMING = "transforming"
-    COMPLETED = "completed"
-    FAILED = "failed"
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-class EventPriority(str, Enum):
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    CRITICAL = "critical"
 
-class EventMetadata(BaseModel):
-    version: str = "2.0"
-    producer_id: str
-    ip_address: Optional[str] = None
-    tags: List[str] = []
+class IngestEvent(BaseModel):
+    """
+    Structured envelope model for ingestion via HTTP.
+    Matches standard streaming message wrappers.
+    """
 
-class BaseEvent(BaseModel):
-    """Advanced Pydantic model with strict validation."""
     model_config = ConfigDict(populate_by_name=True)
 
-    event_id: str = Field(default_factory=lambda: f"evt_{uuid.uuid4().hex[:12]}")
-    source: str = Field(..., min_length=3, max_length=50)
-    priority: EventPriority = EventPriority.MEDIUM
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    metadata: EventMetadata
-    payload: Dict[str, Any]
+    correlation_id: str = Field(default_factory=lambda: f"corr_{uuid.uuid4().hex[:16]}")
+    message_type: str = Field(
+        ..., description="Message type (e.g. OrderPending, OrderAccepted)"
+    )
+    major_version: str = Field(default="3", description="API Version")
+    payload: dict[str, Any] = Field(
+        ..., description="Order payload conforming to OrderMessageV3"
+    )
 
-    @field_validator('payload')
+    @field_validator("payload")
     @classmethod
-    def payload_must_not_be_empty(cls, v: Dict[str, Any]) -> Dict[str, Any]:
+    def payload_must_not_be_empty(cls, v: dict[str, Any]) -> dict[str, Any]:
         if not v:
-            raise ValueError('Payload cannot be empty')
+            raise ValueError("Payload cannot be empty")
         return v
-
-class ProcessedEvent(BaseModel):
-    """Rich output model for the stream."""
-    correlation_id: str
-    original_event: BaseEvent
-    status: EventStatus
-    result: Dict[str, Any]
-    metrics: Dict[str, float] = {}
-    processed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

@@ -4,7 +4,7 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "ASYNC"]
-ignore = []
+ignore = ["N815", "E501", "N818", "UP042"]
 
 [tool.ruff.format]
 quote-style = "double"

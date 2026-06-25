@@ -1,7 +1,9 @@
-import httpx
 import asyncio
 
+import httpx
+
 STREAM_URL = "http://localhost:8000/stream"
+
 
 async def consume():
     print(f"Connecting to stream at {STREAM_URL}...")
@@ -15,6 +17,7 @@ async def consume():
                         print(f"Received Event: {data}")
     except Exception as e:
         print(f"Connection lost: {e}")
+
 
 if __name__ == "__main__":
     try:

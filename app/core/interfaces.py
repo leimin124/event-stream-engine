@@ -1,19 +1,40 @@
 from abc import ABC, abstractmethod
-from typing import AsyncGenerator
-from app.models.events import BaseEvent, ProcessedEvent
+from collections.abc import AsyncGenerator
+from typing import Any
+
 
 class IEventProcessor(ABC):
     """Interface for event processing strategies."""
+
     @abstractmethod
-    async def process(self, event: BaseEvent) -> ProcessedEvent:
+    async def process(self, event: Any) -> Any:
         pass
+
 
 class IStreamManager(ABC):
     """Interface for stream distribution."""
+
     @abstractmethod
-    async def emit(self, event: ProcessedEvent):
+    async def emit(self, event: Any):
         pass
 
     @abstractmethod
-    async def subscribe(self) -> AsyncGenerator[ProcessedEvent, None]:
+    async def subscribe(self) -> AsyncGenerator[Any]:
+        pass
+
+
+class Persistence(ABC):
+    """Interface for FSM state persistence."""
+
+    def __init__(self, conf: dict):
+        self.conf = conf
+
+    @abstractmethod
+    def update_current_state(
+        self, identifier: str, state: Any, event_timestamp: int
+    ) -> None:
+        pass
+
+    @abstractmethod
+    def get_current_state(self, identifier: str) -> Any:
         pass
